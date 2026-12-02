@@ -13,6 +13,9 @@ struct StreamView: View {
     @StateObject private var recorder = StreamRecorder.shared
 
     @Namespace private var glass
+    @State private var scrollingHUDRows: Set<HUDRow> = []
+
+    private enum HUDRow: Hashable { case controls, readouts }
 
     var body: some View {
         // While the session is starting the page can be shown as it is, with
@@ -168,6 +171,7 @@ struct StreamView: View {
             recorder.setOverlayVisible(showing)
         }
         .onChange(of: stream.phase) { _, phase in
+            scrollingHUDRows.removeAll()
             if phase == .playing {
                 showingStats = AppSettings.shared.showStreamStats
                 scheduleHide()
@@ -327,6 +331,7 @@ struct StreamView: View {
                     }
                 }
                 .scrollIndicators(.visible)
+                .onScrollPhaseChange { _, phase in updateHUDScroll(.controls, phase: phase) }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 ScrollView(.horizontal) {
@@ -336,6 +341,7 @@ struct StreamView: View {
                 }
                 .scrollIndicators(.visible)
                 .defaultScrollAnchor(.trailing)
+                .onScrollPhaseChange { _, phase in updateHUDScroll(.readouts, phase: phase) }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
@@ -609,12 +615,25 @@ struct StreamView: View {
         }
     }
 
-    /// The overlay is a visitor, not a fixture: it gets out of the way.
+    private func updateHUDScroll(_ row: HUDRow, phase: ScrollPhase) {
+        guard stream.phase == .playing, showingControls else { return }
+        if phase == .idle {
+            scrollingHUDRows.remove(row)
+            scheduleHide()
+        } else {
+            scrollingHUDRows.insert(row)
+            hideTask?.cancel()
+        }
+    }
+
+    /// Hide only after the player is no longer scrolling either row.
     private func scheduleHide() {
         hideTask?.cancel()
+        guard scrollingHUDRows.isEmpty else { return }
         hideTask = Task {
             try? await Task.sleep(for: .seconds(4))
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, scrollingHUDRows.isEmpty,
+                  stream.phase == .playing else { return }
             withAnimation(.smooth(duration: 0.3)) { showingControls = false }
         }
     }
