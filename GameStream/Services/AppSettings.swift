@@ -427,7 +427,7 @@ final class AppSettings: ObservableObject {
     /// session configuration and the attached hardware can never contradict
     /// each other.
     var hideTouchControls: Bool {
-        if touchControls == .hidden { return true }
+        if touchControls == .hidden || GamepadBridge.shared.virtualControlsEnabled { return true }
         if touchAutoOffWithController, ControllerShortcuts.shared.hasController {
             return true
         }
