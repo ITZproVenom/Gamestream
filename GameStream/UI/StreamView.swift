@@ -4,7 +4,6 @@ import SwiftUI
 struct StreamView: View {
     @EnvironmentObject private var stream: StreamCoordinator
     @EnvironmentObject private var library: LibraryStore
-    @EnvironmentObject private var rumble: ControllerRumble
     @EnvironmentObject private var settings: AppSettings
     @State private var showingControls = true
     @StateObject private var guardian = SessionGuard.shared
@@ -13,9 +12,8 @@ struct StreamView: View {
     @StateObject private var recorder = StreamRecorder.shared
 
     @Namespace private var glass
-    @State private var scrollingHUDRows: Set<HUDRow> = []
-
-    private enum HUDRow: Hashable { case controls, readouts }
+    @StateObject private var gamepad = GamepadBridge.shared
+    @State private var scrollingHUD = false
 
     var body: some View {
         // While the session is starting the page can be shown as it is, with
@@ -171,13 +169,17 @@ struct StreamView: View {
             recorder.setOverlayVisible(showing)
         }
         .onChange(of: stream.phase) { _, phase in
-            scrollingHUDRows.removeAll()
+            scrollingHUD = false
+            if phase != .playing { gamepad.hideVirtualControls() }
             if phase == .playing {
                 showingStats = AppSettings.shared.showStreamStats
                 scheduleHide()
             }
         }
-        .onDisappear { hideTask?.cancel() }
+        .onDisappear {
+            hideTask?.cancel()
+            gamepad.hideVirtualControls()
+        }
     }
 
     // MARK: - States
@@ -306,10 +308,6 @@ struct StreamView: View {
 
     // MARK: - HUD
 
-    /// Two clusters on one piece of glass: session controls at the top left,
-    /// read-outs and the things that press the site's own buttons at the top
-    /// right. The statistics panel is native, driven by WebRTC rather than by
-    /// the enhancement script's own overlay.
     /// True whenever the app is drawing anything over the game.
     private var overlayShowing: Bool {
         stream.phase != .playing || showingControls
@@ -317,32 +315,28 @@ struct StreamView: View {
     }
 
     private var hud: some View {
-        // Each cluster owns the full available width. Putting the session
-        // controls and a horizontal ScrollView in the same HStack made their
-        // layout depend on which cluster won SwiftUI's width negotiation: on
-        // narrow phones the glass buttons were drawn over one another.
-        // Independent rows have no sibling to compete with, and each row can
-        // scroll when its contents are wider than the screen.
-        GlassEffectContainer(spacing: 10) {
-            VStack(spacing: 8) {
-                ScrollView(.horizontal) {
-                    HStack(spacing: 10) {
-                        hudSessionControls
+        GlassEffectContainer(spacing: 8) {
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    hudSessionControls
+                    hudButton(gamepad.virtualControlsEnabled ? "Hide touch" : "Touch",
+                              icon: "gamecontroller.fill", id: "touch-gamepad") {
+                        if gamepad.virtualControlsEnabled {
+                            gamepad.hideVirtualControls()
+                        } else {
+                            gamepad.showVirtualControls()
+                        }
                     }
+                    .accessibilityLabel(gamepad.virtualControlsEnabled
+                                        ? "Hide on-screen gamepad" : "Show on-screen gamepad")
+                    hudReadouts
                 }
-                .scrollIndicators(.visible)
-                .onScrollPhaseChange { _, phase in updateHUDScroll(.controls, phase: phase) }
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                ScrollView(.horizontal) {
-                    HStack(spacing: 10) {
-                        hudReadouts
-                    }
-                }
-                .scrollIndicators(.visible)
-                .defaultScrollAnchor(.trailing)
-                .onScrollPhaseChange { _, phase in updateHUDScroll(.readouts, phase: phase) }
-                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .scrollIndicators(.visible)
+            .onScrollPhaseChange { _, phase in
+                scrollingHUD = phase != .idle
+                if scrollingHUD { hideTask?.cancel() }
+                else { scheduleHide() }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -350,7 +344,7 @@ struct StreamView: View {
         .padding(.top, 12)
     }
 
-    /// Ending, skipping and reconnecting. These never scroll away.
+    /// Put the most important actions first in the toolbar.
     @ViewBuilder
     private var hudSessionControls: some View {
                     hudButton("Exit", icon: "xmark", id: "exit") { stream.exit() }
@@ -386,7 +380,7 @@ struct StreamView: View {
                             .glassEffectID("limit", in: glass)
                     }
 
-                    if let stats = stream.stats {
+                    if !showingStats, let stats = stream.stats {
                         qualityBadge(stats)
                     }
 
@@ -440,16 +434,7 @@ struct StreamView: View {
                         withAnimation(.smooth(duration: 0.25)) { showingStats.toggle() }
                     }
 
-                    // This was a plain image, so pressing it did nothing.
-                    // It reports what is connected and how rumble is being
-                    // delivered, and gives the pad a nudge so the answer can
-                    // be felt rather than just read.
-                    hudIcon(rumble.supportsHaptics ? "gamecontroller.fill" : "gamecontroller",
-                            label: rumble.controllerName ?? "No controller connected",
-                            id: "controller") {
-                        stream.show(notice: controllerSummary)
-                        _ = rumble.play(left: 0.7, right: 0.7, durationMs: 450)
-                    }
+
     }
 
     private func hudButton(_ title: String, icon: String, id: String,
@@ -477,15 +462,15 @@ struct StreamView: View {
         Button { action(); scheduleHide() } label: {
             Image(systemName: icon)
                 .font(.footnote.weight(.semibold))
-                // The glyph is small, but the target is not: a twenty point
-                // button is well under Apple's forty-four point minimum,
-                // and these are pressed one-handed while a game is running.
-                .frame(width: 44, height: 44)
+                // Let the glass style add its inset to the compact icon.
+                .frame(width: 34, height: 34)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.glass)
+        .controlSize(.small)
         .buttonBorderShape(.circle)
         .tint(active ? Color.accentColor : nil)
+        .frame(minWidth: 44, minHeight: 44)
         .glassEffectID(id, in: glass)
         .accessibilityLabel(label)
     }
@@ -591,14 +576,6 @@ struct StreamView: View {
         }
     }
 
-    /// What is connected and how rumble is reaching it.
-    private var controllerSummary: String {
-        guard let name = rumble.controllerName else {
-            return "No controller connected"
-        }
-        return "\(name) - \(rumble.path.title)"
-    }
-
     private func color(for quality: StreamStats.Quality) -> Color {
         switch quality {
         case .good: return .green
@@ -615,24 +592,13 @@ struct StreamView: View {
         }
     }
 
-    private func updateHUDScroll(_ row: HUDRow, phase: ScrollPhase) {
-        guard stream.phase == .playing, showingControls else { return }
-        if phase == .idle {
-            scrollingHUDRows.remove(row)
-            scheduleHide()
-        } else {
-            scrollingHUDRows.insert(row)
-            hideTask?.cancel()
-        }
-    }
-
-    /// Hide only after the player is no longer scrolling either row.
+    /// Hide only after the player is no longer scrolling the toolbar.
     private func scheduleHide() {
         hideTask?.cancel()
-        guard scrollingHUDRows.isEmpty else { return }
+        guard !scrollingHUD else { return }
         hideTask = Task {
             try? await Task.sleep(for: .seconds(4))
-            guard !Task.isCancelled, scrollingHUDRows.isEmpty,
+            guard !Task.isCancelled, !scrollingHUD,
                   stream.phase == .playing else { return }
             withAnimation(.smooth(duration: 0.3)) { showingControls = false }
         }

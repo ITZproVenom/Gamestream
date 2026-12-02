@@ -1,5 +1,6 @@
 import Foundation
 import GameController
+import Combine
 
 /// Mirrors the phone's controller into the streaming page as a Gamepad API device.
 ///
@@ -14,11 +15,58 @@ import GameController
 /// presses arrive in the game. The pad's vibration actuator is part of the
 /// same object, which is how the game's rumble requests reach the controller.
 @MainActor
-final class GamepadBridge {
+final class GamepadBridge: ObservableObject {
     static let shared = GamepadBridge()
 
     /// The name of the controller the page is being shown, for the log.
     private(set) var controllerName: String = ""
+
+    @Published private(set) var virtualControlsEnabled = false
+    private var virtualController: GCVirtualController?
+    private var virtualConnection: UUID?
+
+    private var activeController: GCController? {
+        virtualController?.controller ?? GCController.current ?? GCController.controllers().first
+    }
+
+    /// Use the same existing Gamepad API bridge as a physical controller.
+    /// This does not depend on the game offering its own touch layout.
+    func showVirtualControls() {
+        guard virtualController == nil else { return }
+        let configuration = GCVirtualController.Configuration()
+        configuration.elements = [
+            GCInputLeftThumbstick, GCInputRightThumbstick,
+            GCInputButtonA, GCInputButtonB, GCInputButtonX, GCInputButtonY,
+            GCInputLeftShoulder, GCInputRightShoulder, GCInputLeftTrigger, GCInputRightTrigger
+        ]
+        let controller = GCVirtualController(configuration: configuration)
+        let connection = UUID()
+        virtualController = controller
+        virtualConnection = connection
+        virtualControlsEnabled = true
+        AppSettings.shared.controllerPresenceChanged()
+        controller.connect { [weak self] error in
+            Task { @MainActor in
+                guard let self, self.virtualConnection == connection else { return }
+                if error != nil {
+                    self.hideVirtualControls()
+                    StreamCoordinator.shared.show(notice: "Couldn’t open the on-screen gamepad.")
+                } else {
+                    self.controllerChanged()
+                }
+            }
+        }
+    }
+
+    func hideVirtualControls() {
+        guard let controller = virtualController else { return }
+        virtualConnection = nil
+        controller.disconnect()
+        virtualController = nil
+        virtualControlsEnabled = false
+        controllerChanged()
+        AppSettings.shared.controllerPresenceChanged()
+    }
 
     private var observers: [NSObjectProtocol] = []
     /// Pushes are coalesced: a controller reports every value it moves, and
@@ -44,6 +92,7 @@ final class GamepadBridge {
     /// more than enough for a game to feel direct and little enough to cost
     /// nothing.
     func attach() {
+        push(force: true)
         guard pollTask == nil else { return }
         pollTask = Task { @MainActor [weak self] in
             while !Task.isCancelled {
@@ -84,7 +133,7 @@ final class GamepadBridge {
 
     /// A pad appeared or went away.
     func controllerChanged() {
-        let controller = GCController.current ?? GCController.controllers().first
+        let controller = activeController
         controllerName = controller?.vendorName ?? ""
         let present = controller != nil
         log.info("controller", present
@@ -106,7 +155,7 @@ final class GamepadBridge {
         var buttons = [Bool](repeating: false, count: 17)
         var values = [Double](repeating: 0, count: 17)
         var axes = [Double](repeating: 0, count: 4)
-        let controller = GCController.current ?? GCController.controllers().first
+        let controller = activeController
         guard let pad = controller?.extendedGamepad else { return (axes, buttons, values) }
         buttons[0] = pad.buttonA.isPressed
         buttons[1] = pad.buttonB.isPressed
@@ -169,10 +218,9 @@ final class GamepadBridge {
         if pendingPush, !force { return }
         pendingPush = true
 
-        // The pad in the page is the real one, mirrored. It is only present
-        // while a controller is attached, so the page is never told about a
-        // controller the player does not have.
-        let connected = !GCController.controllers().isEmpty
+        // Only advertise a pad when we have an actual input source, either
+        // the on-screen controller or a paired extended controller.
+        let connected = activeController?.extendedGamepad != nil
         let state = snapshot()
 
         // Nothing has moved: there is nothing to send. The loop runs thirty
