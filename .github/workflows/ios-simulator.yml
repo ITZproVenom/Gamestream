@@ -1,0 +1,91 @@
+name: GameStream iOS simulator
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - GameStream/**
+      - project.yml
+      - scripts/install_icons.py
+      - .github/workflows/ios-simulator.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-simulator-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  launch:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Generate the Xcode project and assets
+        run: |
+          set -euo pipefail
+          command -v xcodegen >/dev/null || brew install xcodegen
+          python3 -m venv .icon-venv
+          .icon-venv/bin/pip install --quiet 'pillow>=10'
+          .icon-venv/bin/python scripts/install_icons.py
+          xcodegen generate
+
+      - name: Build for iPhone Simulator
+        run: |
+          set -euo pipefail
+          xcodebuild build -project GameStream.xcodeproj -scheme GameStream \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath sim-build -quiet CODE_SIGNING_ALLOWED=NO
+
+      - name: Boot an iPhone and launch GameStream
+        run: |
+          set -euo pipefail
+          mkdir -p sim-results
+          xcrun simctl list -j devices available > sim-results/devices.json
+          SIM_ID="$(python3 - <<'PY'
+          import json, re
+          devices = json.load(open("sim-results/devices.json"))["devices"]
+          candidates = []
+          for runtime, entries in devices.items():
+              match = re.search(r"\.iOS-(\d+)(?:-(\d+))?(?:-(\d+))?$", runtime)
+              if not match:
+                  continue
+              version = tuple(int(part or 0) for part in match.groups())
+              if version[0] < 26:
+                  continue
+              for entry in entries:
+                  if entry.get("isAvailable") and entry["name"].startswith("iPhone"):
+                      candidates.append((version, entry["name"] == "iPhone 13", entry["udid"], entry["name"]))
+          if not candidates:
+              raise SystemExit("No available iPhone simulator running iOS 26 or later.")
+          _, _, udid, _ = max(candidates, key=lambda item: (item[1], item[0], item[3]))
+          print(udid)
+          PY
+          )"
+          xcrun simctl bootstatus "$SIM_ID" -b
+          trap 'xcrun simctl shutdown "$SIM_ID" || true' EXIT
+          APP="sim-build/Build/Products/Debug-iphonesimulator/GameStream.app"
+          test -d "$APP"
+          xcrun simctl status_bar "$SIM_ID" override --time '9:41' --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState unplugged --batteryLevel 100
+          xcrun simctl install "$SIM_ID" "$APP"
+          launch="$(xcrun simctl launch --terminate-running-process "$SIM_ID" com.gamestream.app)"
+          echo "$launch"
+          pid="${launch##* }"
+          [[ "$pid" =~ ^[0-9]+$ ]]
+          sleep 8
+          xcrun simctl io "$SIM_ID" screenshot sim-results/gamestream-launch.png
+          process="$(ps -p "$pid" -o comm=)"
+          [[ "$process" == */GameStream.app/GameStream || "$process" == GameStream ]]
+
+      - name: Upload simulator evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gamestream-ios-simulator
+          path: sim-results/
+          if-no-files-found: ignore
