@@ -9,7 +9,6 @@ struct StreamView: View {
     @State private var showingControls = true
     @StateObject private var guardian = SessionGuard.shared
     @State private var hideTask: Task<Void, Never>?
-    @State private var elapsed: TimeInterval = 0
     @State private var showingStats = false
     @StateObject private var recorder = StreamRecorder.shared
 
@@ -174,14 +173,6 @@ struct StreamView: View {
                 scheduleHide()
             }
         }
-        .task(id: stream.phase == .playing) {
-            guard stream.phase == .playing, let startedAt = stream.startedAt else { return }
-            // A visible session timer, ticking once a second and no faster.
-            while !Task.isCancelled {
-                elapsed = Date().timeIntervalSince(startedAt)
-                try? await Task.sleep(for: .seconds(1))
-            }
-        }
         .onDisappear { hideTask?.cancel() }
     }
 
@@ -224,7 +215,7 @@ struct StreamView: View {
                                     title: stream.game?.title ?? "the game")
 
                         HStack(spacing: 14) {
-                            Text(Format.clock(elapsed))
+                            sessionClock
                                 .font(.caption.monospacedDigit())
                                 .foregroundStyle(.white.opacity(0.6))
                             Button("Cancel") { stream.exit() }
@@ -239,6 +230,15 @@ struct StreamView: View {
                 }
                 .scrollIndicators(.visible)
             }
+        }
+    }
+
+    /// Update just the label, both during launch and while playing.
+    private var sessionClock: some View {
+        let start = stream.startedAt
+        return TimelineView(.periodic(from: start ?? .now, by: 1)) { timeline in
+            let seconds = start.map { max(0, timeline.date.timeIntervalSince($0)) } ?? 0
+            Text(Format.clock(seconds))
         }
     }
 
@@ -363,7 +363,7 @@ struct StreamView: View {
     /// Read-outs and the controls that press the site's own buttons.
     @ViewBuilder
     private var hudReadouts: some View {
-                    Text(Format.clock(elapsed))
+                    sessionClock
                         .font(.caption.weight(.semibold).monospacedDigit())
                         .padding(.horizontal, 11)
                         .padding(.vertical, 9)

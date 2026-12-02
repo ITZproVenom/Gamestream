@@ -33,7 +33,7 @@ struct HomeView: View {
 
                     if !library.recents.isEmpty {
                         section("Jump back in", subtitle: "Where you left off") {
-                            GameShelf(games: Array(library.recents.prefix(12)), width: 138) { game in
+                            GameShelf(games: Array(library.recents.prefix(12))) { game in
                                 let played = library.playtime(forGameID: game.id)
                                 return played > 0 ? Format.duration(played) : nil
                             }
@@ -42,7 +42,7 @@ struct HomeView: View {
 
                     if !library.queue.isEmpty {
                         section("Up next", subtitle: queueSummary) {
-                            GameShelf(games: library.queue, width: 138) { game in
+                            GameShelf(games: library.queue) { game in
                                 let estimate = library.estimatedSessionLength(for: game)
                                 return estimate > 0 ? "about \(Format.duration(estimate))" : nil
                             }
@@ -51,14 +51,14 @@ struct HomeView: View {
 
                     if !library.favorites.isEmpty {
                         section("Favorites", subtitle: "\(library.favorites.count) saved") {
-                            GameShelf(games: Array(library.favorites.prefix(14)), width: 138)
+                            GameShelf(games: Array(library.favorites.prefix(14)))
                         }
                     }
 
                     if !catalog.games.isEmpty {
                         section("In the cloud",
                                 subtitle: "\(catalog.games.count) games ready to stream") {
-                            GameShelf(games: popular, width: 138)
+                            GameShelf(games: popular)
                         }
                     }
                 }

@@ -15,6 +15,7 @@ struct RootView: View {
     /// that is already up: the request is dropped and the tap does nothing
     /// at all. The sheet is closed first and the player follows it.
     @State private var showingPlayer = false
+    @State private var pendingServerLaunch: (game: Game, server: CloudServer?)?
     @State private var showingIntro = false
 
     /// Named MainTab, not Tab: SwiftUI's own `Tab` view is used below, and a
@@ -155,12 +156,19 @@ struct RootView: View {
         // be shown them before a launch. It is here and not in the player:
         // the player only appears once a session is under way, and the
         // choice has to be made before that.
-        .sheet(item: $stream.serverPickerGame) { game in
+        .sheet(item: $stream.serverPickerGame, onDismiss: {
+            if let launch = pendingServerLaunch {
+                pendingServerLaunch = nil
+                stream.launch(launch.game, on: launch.server)
+            } else {
+                stream.serverPickerCancelled()
+            }
+        }) { game in
             ServerPickerSheet(game: game) { server in
-                stream.launch(game, on: server)
+                // The picker dismisses itself before the cover is presented.
+                pendingServerLaunch = (game, server)
             }
             .environmentObject(CloudServers.shared)
-            .onDisappear { stream.serverPickerCancelled() }
         }
         .onChange(of: stream.phase.isActive) { _, active in
             guard active else {

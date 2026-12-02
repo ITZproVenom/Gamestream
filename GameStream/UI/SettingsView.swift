@@ -20,6 +20,7 @@ struct SettingsView: View {
         }
     }
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @EnvironmentObject private var settings: AppSettings
     @EnvironmentObject private var auth: XboxAuth
     @EnvironmentObject private var library: LibraryStore
@@ -99,9 +100,9 @@ struct SettingsView: View {
         // but the first two, with no hint that there were eight at all. They
         // are a grid now: every category is visible, and the one in use is
         // marked.
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10),
-                            GridItem(.flexible(), spacing: 10)],
-                  spacing: 10) {
+        let columnCount = dynamicTypeSize.isAccessibilitySize ? 1 : 2
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: columnCount)
+        return LazyVGrid(columns: columns, spacing: 10) {
             ForEach(Category.allCases) { item in
                 categoryTile(item)
             }
@@ -122,13 +123,13 @@ struct SettingsView: View {
                 Text(item.title)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.primary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 13)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .modifier(CardSurfaceModifier(
                 shape: RoundedRectangle(cornerRadius: 14, style: .continuous)))
             .overlay {
