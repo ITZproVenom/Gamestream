@@ -45,7 +45,11 @@ struct LibraryView: View {
     @EnvironmentObject private var catalog: Catalog
     @EnvironmentObject private var stream: StreamCoordinator
 
-    @State private var shelf: Shelf = .favorites
+    @SceneStorage("GameStream.Library.shelf") private var shelfSelection = ""
+    private var shelf: Shelf {
+        get { Shelf(rawValue: shelfSelection) ?? .favorites }
+        nonmutating set { shelfSelection = newValue.rawValue }
+    }
     @State private var sort: Sort = .custom
     @State private var genre: String?
     @State private var newListName = ""
@@ -93,11 +97,12 @@ struct LibraryView: View {
             // everyone: the first thing on the screen was an empty state
             // with nothing else on it. It now opens on the first shelf that
             // has something in it.
-            .task {
-                if library.favorites.isEmpty {
-                    shelf = library.recents.isEmpty ? .allGames : .recents
-                }
-                await refresh()
+            .onAppear {
+                // Choose a default only once. Returning to Library should
+                // never switch away from a shelf the player already picked.
+                guard Shelf(rawValue: shelfSelection) == nil else { return }
+                shelf = !library.favorites.isEmpty ? .favorites
+                    : (library.recents.isEmpty ? .allGames : .recents)
             }
             .task(id: refreshKey) { await refresh() }
             .navigationTitle("Library")
