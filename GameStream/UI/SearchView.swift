@@ -83,7 +83,19 @@ struct SearchView: View {
         let clean = query.trimmingCharacters(in: .whitespacesAndNewlines)
         if clean.isEmpty {
             idleContent
-        } else if submittedSearchQuery.caseInsensitiveCompare(clean) != .orderedSame {
+        } else {
+            VStack(alignment: .leading, spacing: 14) {
+                if let direct = directTarget(for: clean) {
+                    directLaunchCard(direct)
+                }
+                catalogSearchContent(for: clean)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func catalogSearchContent(for clean: String) -> some View {
+        if submittedSearchQuery.caseInsensitiveCompare(clean) != .orderedSame {
             VStack(alignment: .leading, spacing: 14) {
                 SectionHeader(title: "Xbox Cloud Gaming", subtitle: "Search Xbox's live catalog")
                     .padding(.horizontal, Theme.pageInset)
@@ -101,31 +113,6 @@ struct SearchView: View {
                     }
                 }
                 .padding(.horizontal, Theme.pageInset)
-
-                // A title the catalogue has not caught up with can still be
-                // started, if its product id is known.
-                if let direct = directTarget(for: clean) {
-                    GlassCard {
-                        VStack(alignment: .leading, spacing: 12) {
-                            Text("Start it by its product id")
-                                .font(.subheadline.weight(.semibold))
-                            Text(catalog.games.contains { $0.matches(id: direct.id) }
-                                 ? "It is in the catalogue, but it can also be started directly from here."
-                                 : "This title is not in the app's catalogue, but it can be asked for directly. Whether the cloud streams it is Microsoft's decision.")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                            Button {
-                                stream.play(direct)
-                            } label: {
-                                Label("Play \(direct.title)", systemImage: "play.fill")
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                            .buttonStyle(.glassProminent)
-                            .buttonBorderShape(.capsule)
-                        }
-                    }
-                    .padding(.horizontal, Theme.pageInset)
-                }
             }
         } else {
             switch liveSearchStatus {
@@ -160,6 +147,30 @@ struct SearchView: View {
                 .padding(.horizontal, Theme.pageInset)
             }
         }
+    }
+
+    // Submitting a catalog search must not take away the fallback action.
+    private func directLaunchCard(_ direct: Game) -> some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Start it by its product id")
+                    .font(.subheadline.weight(.semibold))
+                Text(catalog.games.contains { $0.matches(id: direct.id) }
+                     ? "It is in the catalogue, but it can also be started directly from here."
+                     : "This title is not in the app's catalogue, but it can be asked for directly. Whether the cloud streams it is Microsoft's decision.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Button {
+                    stream.play(direct)
+                } label: {
+                    Label("Play \(direct.title)", systemImage: "play.fill")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.glassProminent)
+                .buttonBorderShape(.capsule)
+            }
+        }
+        .padding(.horizontal, Theme.pageInset)
     }
 
     private func openXboxResults(for value: String? = nil) {
