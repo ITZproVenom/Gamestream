@@ -44,7 +44,8 @@ console.log('');
 const suites = [
     ['session.test.js', 'touchInputJS.js'],
     ['cloud_servers.test.js', 'cloudServersJS.js'],
-    ['gamepad.test.js', 'gamepadBridgeJS.js']
+    ['gamepad.test.js', 'gamepadBridgeJS.js'],
+    ['search.test.js', 'xboxSearchResultsJS.js']
 ];
 for (const [test, script] of suites) {
     const testPath = path.join(root, 'scripts', 'tests', test);

@@ -489,7 +489,7 @@ struct XboxWebView: UIViewRepresentable {
                           slug.unicodeScalars.allSatisfy({ CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyz0123456789-").contains($0) }),
                           let title = row["title"] as? String, !title.isEmpty else { return nil }
                     let poster = (row["image"] as? String).flatMap { URL(string: $0) }
-                    let safePoster = poster.flatMap {
+                    let safePoster: URL? = poster.flatMap {
                         guard $0.scheme == "https" else { return nil }
                         if $0.host == "store-images.s-microsoft.com" { return $0 }
                         return $0.host == "play.xbox.com" && $0.path.hasPrefix("/media/images/") ? $0 : nil

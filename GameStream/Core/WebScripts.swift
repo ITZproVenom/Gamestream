@@ -692,9 +692,12 @@ enum WebScripts {
                 try { url = new URL(link.href, location.href); } catch (e) { continue; }
                 if (url.hostname !== "www.xbox.com" || url.protocol !== "https:") continue;
                 var parts = url.pathname.split("/").filter(Boolean);
-                if (parts.length < 4 || parts[0] !== "play" || parts[1] !== "games") continue;
-                var slug = parts[2];
-                var id = parts[3];
+                // Some results retain the market prefix, e.g. /en-IN/play/games/…
+                var offset = /^[a-z]{2,3}(?:-[a-z0-9]{2,8}){1,2}$/i.test(parts[0] || "") ? 1 : 0;
+                if (parts.length < offset + 4 || parts[offset] !== "play"
+                    || parts[offset + 1] !== "games") continue;
+                var slug = parts[offset + 2];
+                var id = parts[offset + 3];
                 if (!/^[A-Za-z0-9]{8,20}$/.test(id) || seen[id.toUpperCase()]) continue;
                 var titleNode = link.querySelector('[class*="title"]');
                 var title = titleNode ? (titleNode.innerText || "").trim()
