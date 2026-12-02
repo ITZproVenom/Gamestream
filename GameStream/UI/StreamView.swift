@@ -9,14 +9,14 @@ struct StreamView: View {
     @State private var showingControls = true
     @StateObject private var guardian = SessionGuard.shared
     @State private var hideTask: Task<Void, Never>?
-    @State private var scrollingHUDRows: Set<HUDRow> = []
-
-    private enum HUDRow: Hashable { case controls, readouts }
     @State private var elapsed: TimeInterval = 0
     @State private var showingStats = false
     @StateObject private var recorder = StreamRecorder.shared
 
     @Namespace private var glass
+    @State private var scrollingHUDRows: Set<HUDRow> = []
+
+    private enum HUDRow: Hashable { case controls, readouts }
 
     var body: some View {
         // While the session is starting the page can be shown as it is, with
