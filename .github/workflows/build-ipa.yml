@@ -289,8 +289,8 @@ jobs:
               "---",
               "",
               "### Install",
-              "Download the Arcveil IPA (the filename remains **GameStream-unsigned.ipa** for compatibility) and sideload it with AltStore, "
-              "Sideloadly, or TrollStore.",
+              "Download **Arcveil-unsigned.ipa** and sideload it with AltStore, "
+              "Sideloadly, or TrollStore. The legacy GameStream filename points to the same build.",
               "",
               f"Always-current beta: [`latest-ios-beta`](https://github.com/{'${{ github.repository }}'}/releases/tag/latest-ios-beta)",
               "",
@@ -299,6 +299,11 @@ jobs:
           Path("release_notes.md").write_text(body)
           print(body)
           PY
+
+      - name: Create Arcveil IPA download
+        run: |
+          cp build/GameStream-unsigned.ipa build/Arcveil-unsigned.ipa
+          cmp build/GameStream-unsigned.ipa build/Arcveil-unsigned.ipa
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
@@ -314,7 +319,9 @@ jobs:
           tag_name: ${{ steps.notes.outputs.tag }}
           name: ${{ steps.notes.outputs.name }}
           body_path: release_notes.md
-          files: build/GameStream-unsigned.ipa
+          files: |
+            build/Arcveil-unsigned.ipa
+            build/GameStream-unsigned.ipa
           prerelease: true
           make_latest: false
           fail_on_unmatched_files: true
@@ -366,6 +373,7 @@ jobs:
           set -euo pipefail
           gh release delete latest-ios-beta --yes --cleanup-tag 2>/dev/null || true
           gh release create latest-ios-beta \
+            build/Arcveil-unsigned.ipa \
             build/GameStream-unsigned.ipa \
             --title "Arcveil iOS Beta · Latest IPA" \
             --notes-file release_notes.md \
