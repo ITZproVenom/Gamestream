@@ -1,92 +1,138 @@
 <p align="center">
-  <img src="docs/gamestream-icon.svg" alt="GameStream" width="128" height="128" />
-</p>
-
-<h1 align="center">GameStream</h1>
-
-<p align="center">
-  <strong>A native frontend for Xbox Cloud Gaming.</strong><br>
-  SwiftUI · Liquid Glass · Controller-first · WebKit streaming
+  <img src="docs/readme-hero.svg" alt="GameStream. Play beyond the console. A native Xbox Cloud Gaming experience." width="100%" />
 </p>
 
 <p align="center">
-  <a href="https://github.com/ITZproVenom/Gamestream/releases/tag/latest-ios-beta"><img alt="iOS Beta" src="https://img.shields.io/badge/iOS-Beta-6E56CF?style=for-the-badge&logo=apple" /></a>
-  <a href="https://github.com/ITZproVenom/Gamestream/releases/tag/latest-ios"><img alt="iOS Stable" src="https://img.shields.io/badge/iOS-Stable-111111?style=for-the-badge&logo=apple" /></a>
-  <a href="https://github.com/ITZproVenom/Gamestream/releases/tag/latest-android-beta"><img alt="Android Beta" src="https://img.shields.io/badge/Android-Beta-3DDC84?style=for-the-badge&logo=android&logoColor=111111" /></a>
+  <a href="https://github.com/ITZproVenom/Gamestream/releases/tag/latest-ios-beta"><img alt="iOS Beta" src="https://img.shields.io/badge/iOS-BETA-8b5cf6?style=for-the-badge&amp;logo=apple&amp;logoColor=white" /></a>
+  <a href="https://github.com/ITZproVenom/Gamestream/releases/tag/latest-ios"><img alt="iOS Stable" src="https://img.shields.io/badge/iOS-STABLE-182338?style=for-the-badge&amp;logo=apple&amp;logoColor=white" /></a>
+  <a href="https://github.com/ITZproVenom/Gamestream/releases/tag/latest-android-beta"><img alt="Android Beta" src="https://img.shields.io/badge/Android-BETA-16a085?style=for-the-badge&amp;logo=android&amp;logoColor=white" /></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/ITZproVenom/Gamestream/actions/workflows/build-ipa.yml"><img alt="iOS beta build" src="https://github.com/ITZproVenom/Gamestream/actions/workflows/build-ipa.yml/badge.svg?branch=main" /></a>
-  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/License-MIT-blue" /></a>
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-8b5cf6?style=flat" /></a>
 </p>
 
 <p align="center">
-  <a href="#downloads">Downloads</a> ·
-  <a href="#features">Features</a> ·
-  <a href="#better-xcloud-compatibility">Better xCloud</a> ·
-  <a href="CHANGELOG.md">Changelog</a> ·
-  <a href="CREDITS.md">Credits</a>
+  <a href="#downloads">Download</a> · <a href="#features">Explore</a> · <a href="#better-xcloud-compatibility">Better xCloud</a> · <a href="CHANGELOG.md">What's new</a> · <a href="#development">Build it</a>
 </p>
 
 ---
 
-## Overview
+## ✦ Your cloud. Your game. Your way.
 
-GameStream brings a native library, discovery experience, and controller-friendly interface to Xbox Cloud Gaming. Xbox itself supplies authentication and the streamed game through a WebView; GameStream handles the surrounding experience.
+GameStream transforms the Xbox Cloud Gaming website into a native, controller-friendly experience. Discover games, curate your library, tune the stream and make the interface yours.
 
-The current iOS development line is **2.1.x**, targeting **iOS 26 and later** with SwiftUI and native Liquid Glass. The iOS beta is the primary development channel. Existing Android builds remain available separately; feature parity is not guaranteed.
-
-GameStream is an independent, experimental project, not an official Microsoft or Xbox application. An eligible Microsoft account, Xbox Cloud Gaming access, and a supported game are required. GameStream does not provide games or a subscription.
+**iOS 2.1.x** is the primary development line, built for iOS 26+ with native SwiftUI Liquid Glass. Android builds are maintained as a separate channel and may differ in features.
 
 ## Downloads
 
-| Platform / channel | Direct download | Release information |
-| --- | --- | --- |
-| iOS Beta | [IPA](https://github.com/ITZproVenom/Gamestream/releases/download/latest-ios-beta/GameStream-unsigned.ipa) | [Latest beta](https://github.com/ITZproVenom/Gamestream/releases/tag/latest-ios-beta) |
-| iOS Stable | [IPA](https://github.com/ITZproVenom/Gamestream/releases/download/latest-ios/GameStream-unsigned.ipa) | [Latest stable](https://github.com/ITZproVenom/Gamestream/releases/tag/latest-ios) |
-| Android Beta | [APK](https://github.com/ITZproVenom/Gamestream/releases/download/latest-android-beta/GameStream-release.apk) | [Latest Android beta](https://github.com/ITZproVenom/Gamestream/releases/tag/latest-android-beta) |
-| Android Stable | [APK](https://github.com/ITZproVenom/Gamestream/releases/download/latest-android/GameStream-release.apk) | [Latest Android stable](https://github.com/ITZproVenom/Gamestream/releases/tag/latest-android) |
+<table>
+  <tr>
+    <td width="50%">
+      <h3>🧪 iOS Beta</h3>
+      The newest features and experimental fixes.<br /><br />
+      <a href="https://github.com/ITZproVenom/Gamestream/releases/download/latest-ios-beta/GameStream-unsigned.ipa"><img alt="Download beta IPA" src="https://img.shields.io/badge/↓_Download-IPA-8b5cf6?style=for-the-badge&amp;logo=apple" /></a><br />
+      <sub><a href="https://github.com/ITZproVenom/Gamestream/releases/tag/latest-ios-beta">Release notes</a> · iOS 26+</sub>
+    </td>
+    <td width="50%">
+      <h3>🛡️ iOS Stable</h3>
+      The last manually promoted build.<br /><br />
+      <a href="https://github.com/ITZproVenom/Gamestream/releases/download/latest-ios/GameStream-unsigned.ipa"><img alt="Download stable IPA" src="https://img.shields.io/badge/↓_Download-IPA-334155?style=for-the-badge&amp;logo=apple" /></a><br />
+      <sub><a href="https://github.com/ITZproVenom/Gamestream/releases/tag/latest-ios">Release notes</a></sub>
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <h3>🤖 Android Beta</h3>
+      <a href="https://github.com/ITZproVenom/Gamestream/releases/download/latest-android-beta/GameStream-release.apk">Download APK</a> · <a href="https://github.com/ITZproVenom/Gamestream/releases/tag/latest-android-beta">Release notes</a>
+    </td>
+    <td>
+      <h3>🤖 Android Stable</h3>
+      <a href="https://github.com/ITZproVenom/Gamestream/releases/download/latest-android/GameStream-release.apk">Download APK</a> · <a href="https://github.com/ITZproVenom/Gamestream/releases/tag/latest-android">Release notes</a>
+    </td>
+  </tr>
+</table>
 
-These channel links stay the same as new releases are published. See [all releases](https://github.com/ITZproVenom/Gamestream/releases) for previous builds.
+<sub>All builds are experimental, including stable. Beta never automatically replaces stable. <a href="https://github.com/ITZproVenom/Gamestream/releases">Browse release history ↗</a></sub>
 
-> **Experimental software:** Even stable can contain bugs. Stable identifies a manually promoted build, not a guarantee of production readiness. Beta may contain regressions.
+<details>
+<summary><strong>Installation & requirements</strong></summary>
 
-### Install on iOS
+### iOS
 
-1. Download the IPA directly from the desired release above.
-2. Sign and install it using a compatible sideloading method. The release IPA is unsigned for distribution; tools such as AltStore or Sideloadly can sign it. Other methods depend on your device and OS compatibility.
-3. Open GameStream, sign into your Microsoft account, and choose a cloud-enabled game.
+Download the IPA, sign and install using a compatible sideloading method (such as AltStore or Sideloadly), then sign in to Xbox. The iOS beta requires iOS 26 or later. GitHub Actions artifacts are ZIP archives; the release links above provide the actual IPA.
 
-The iOS beta requires iOS 26+. GitHub Actions artifacts are ZIP archives for CI testing; the release downloads above are actual IPA files.
+### Android
 
-### Install on Android
+Download the signed APK and allow installation from the source. See [Android notes](android/README.md).
 
-Download the signed APK and permit installation from the source you use. See [Android notes](android/README.md) for platform-specific details.
+GameStream requires an eligible Microsoft account, access to Xbox Cloud Gaming and a supported game. It does not provide games or subscriptions.
+
+</details>
+
+---
 
 ## Features
 
-The following describes the current iOS development branch, not necessarily every feature of the stable or Android binaries.
+<p align="center"><strong>Designed around the player, not the browser.</strong></p>
 
-| Area | Features |
-| --- | --- |
-| Discovery | Native home, catalogue, search, game details, artwork cache, regional catalogue and direct launch by product ID |
-| Library | Favourites, recents, continue playing, queues, lists and activity |
-| Interface | Liquid Glass, portrait and landscape layouts, custom themes, accent colours, card surfaces, animated backdrops |
-| Streaming | Xbox web player, resolution and bitrate preferences, server selection, automatic start, reconnection and optional adaptive quality |
-| Enhancements | GameStream-native sharpness, saturation and contrast controls; H.265 preference when offered |
-| Input | Physical gamepad mirroring, native controller navigation, on-screen virtual controls, stick inversion and optional D-pad mapping |
-| Rumble | Physical controller vibration, capability testing, intensity controls and optional phone fallback |
-| HUD | Xbox guide, reconnect, quit, stream statistics, screenshots and clip recording |
-| Monitoring | FPS, bitrate, RTT, jitter, decode time, dropped frames, connection tests, battery warnings and session limits |
-| System integration | Shortcuts, Spotlight, deep links and diagnostics |
+<table>
+<tr>
+<td width="50%">
+<h3>🌌 01 / Make it yours</h3>
+Native Liquid Glass, accent colours, custom backdrops, card surfaces, motion and responsive portrait/landscape layouts.
+</td>
+<td width="50%">
+<h3>🎮 02 / Take control</h3>
+Physical gamepad mirroring, native controller navigation, virtual touch controls, stick inversion, D-pad mapping and rumble.
+</td>
+</tr>
+<tr>
+<td>
+<h3>⚡ 03 / Tune the stream</h3>
+Server selection, resolution and bitrate preferences, reconnect, adaptive quality and H.265 when available.
+</td>
+<td>
+<h3>📚 04 / Your own GameHub</h3>
+Browse, search, discover, favourite, queue and revisit games with a native library and cached artwork.
+</td>
+</tr>
+<tr>
+<td>
+<h3>🎥 05 / Capture the moment</h3>
+In-game HUD, screenshots, clip recording, optional microphone input and Xbox guide access.
+</td>
+<td>
+<h3>📊 06 / Know your connection</h3>
+Live FPS, bitrate, RTT, jitter, dropped frames, connection tests, session limits and battery warnings.
+</td>
+</tr>
+</table>
 
-Actual streaming quality, codec availability, input modes and rumble depend on the game, Xbox service, device, and controller.
+<sub>Features shown are from the current iOS development line. Availability depends on the game, device, controller and Xbox service.</sub>
+
+<details>
+<summary><strong>More under the hood</strong></summary>
+
+- Regional catalogue, game details and direct launch by product ID.
+- Recents, continue playing, lists and activity.
+- GameStream-native sharpness, saturation and contrast controls.
+- Physical rumble capability tests and optional phone vibration fallback.
+- Shortcuts, Spotlight, deep links and diagnostics.
+
+</details>
+
+---
 
 ## Better xCloud compatibility
 
+> [!IMPORTANT]
+> The original Better xCloud menu requires the legacy Xbox site. The new player is not supported by Better xCloud 6.7.13.
+
 GameStream integrates [Better xCloud](https://github.com/redphx/better-xcloud), an independent open-source userscript. The current integration pins **6.7.13** and verifies its SHA-256 digest before injection.
 
-**Important:** Xbox's newer player at `play.xbox.com` is not supported by this upstream version. GameStream's default player uses that new site, so the real Better xCloud menu is unavailable there. GameStream's own enhancements are separate and do not replace the Better xCloud menu.
+GameStream's default player uses the newer `play.xbox.com` site, so the real Better xCloud menu is unavailable there. GameStream's own enhancements are separate and do not replace the Better xCloud menu.
 
 ### Try the real Better xCloud menu in the current beta
 
@@ -201,5 +247,6 @@ Built with SwiftUI, WebKit, GameController, Jetpack Compose and the open-source 
 Xbox, Xbox Cloud Gaming and associated marks belong to their respective owners.
 
 <p align="center">
-  <sub>GameStream · built for cloud gaming, shaped like a real app.</sub>
+  <strong>✦ GAMESTREAM</strong><br />
+  <sub>Built for cloud gaming. Shaped like a real app.</sub>
 </p>
