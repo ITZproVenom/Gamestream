@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install GameStream App Icon into iOS Assets and Android mipmaps.
+"""Install the Arcveil app icon into iOS Assets and Android mipmaps.
 
 Fails the process if a valid 1024x1024 PNG cannot be produced.
 Never silently falls back to a tiny/placeholder icon.
@@ -9,13 +9,10 @@ from __future__ import annotations
 import base64
 import os
 import struct
-import subprocess
-import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 IOS_OUT = os.path.join(ROOT, "GameStream", "Assets.xcassets", "AppIcon.appiconset")
 B64 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "icon1024.b64")
-GEN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "generate_app_icons.py")
 MIN_BYTES = 20_000
 
 CONTENTS = """{
@@ -77,19 +74,6 @@ def decode_bundled() -> bytes:
     return data
 
 
-def try_generate() -> bytes:
-    try:
-        import PIL  # noqa: F401
-    except ImportError as e:
-        raise SystemExit(f"Pillow required to generate App Icon: {e}")
-    subprocess.check_call([sys.executable, GEN])
-    path = os.path.join(IOS_OUT, "icon-1024.png")
-    data = open(path, "rb").read()
-    require_icon(data, "generated icon-1024.png")
-    print("App Icon generated via generate_app_icons.py")
-    return data
-
-
 def write_ios(data: bytes) -> str:
     os.makedirs(IOS_OUT, exist_ok=True)
     path = os.path.join(IOS_OUT, "icon-1024.png")
@@ -100,8 +84,9 @@ def write_ios(data: bytes) -> str:
     from PIL import Image
     import io
     master = Image.open(io.BytesIO(data)).convert("RGBA")
-    r, g, b, a = master.split()
-    master = Image.merge("RGBA", (r, g, b, a.point(lambda _: 255)))
+    if master.getchannel("A").getextrema() != (255, 255):
+        raise SystemExit("master icon must be fully opaque")
+    master = master.convert("RGB")
     sizes = {
         "icon-20@2x.png": 40,
         "icon-20@3x.png": 60,
@@ -158,8 +143,8 @@ def write_android(data: bytes) -> None:
 
 
 def main() -> None:
-    # Always generate a fresh opaque multi-size icon set in CI
-    data = try_generate()
+    # Use the same checked-in Arcveil master on every CI run.
+    data = decode_bundled()
     require_icon(data, "final icon")
     write_ios(data)
     write_android(data)

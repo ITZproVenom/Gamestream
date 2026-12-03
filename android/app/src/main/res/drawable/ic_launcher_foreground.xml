@@ -4,22 +4,14 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#F5F7FF"
-        android:pathData="M30,44h48c6,0 10,4 10,10v16c0,6 -4,10 -10,10H30c-6,0 -10,-4 -10,-10V54c0,-6 4,-10 10,-10z"/>
-    <path
-        android:fillColor="#2A1E46"
-        android:pathData="M40,60h12v4H40zM44,56h4v12h-4z"/>
-    <path
-        android:fillColor="#5AC878"
-        android:pathData="M66,54a4,4 0 1,1 0,0.1z"/>
-    <path
-        android:fillColor="#508CFF"
-        android:pathData="M66,66a4,4 0 1,1 0,0.1z"/>
-    <path
-        android:fillColor="#FF5A5A"
-        android:pathData="M60,60a4,4 0 1,1 0,0.1z"/>
-    <path
-        android:fillColor="#FFC83C"
-        android:pathData="M72,60a4,4 0 1,1 0,0.1z"/>
+    <!-- Center the Arcveil mark inside the 66 dp adaptive-icon safe area. -->
+    <group android:translateX="54" android:translateY="57"
+        android:scaleX="0.29" android:scaleY="0.29">
+        <path android:fillColor="#B6A6FF"
+            android:pathData="M-91,52 L-19,-79 Q-11,-94 0,-94 Q11,-94 19,-79 L91,52 H51 L0,-42 L-51,52 Z"/>
+        <path android:fillColor="#82E8E1"
+            android:pathData="M-68,30 Q-12,67 68,-18 L82,8 Q12,93 -82,57 Z"/>
+        <path android:fillColor="#A8FFEB"
+            android:pathData="M81,-34 A7,7 0,1 1 67,-34 A7,7 0,1 1 81,-34 Z"/>
+    </group>
 </vector>
