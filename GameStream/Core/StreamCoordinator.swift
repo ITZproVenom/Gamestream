@@ -249,6 +249,7 @@ final class StreamCoordinator: ObservableObject {
         reducedQuality = false
         poorSince = nil
         enhancementMenuOpen = false
+        nativeEnhancementsOpen = false
         phase = .connecting("Reconnecting to \(game.title)")
         connectStage = .launching
         reloadToken &+= 1
@@ -287,6 +288,7 @@ final class StreamCoordinator: ObservableObject {
         // something that was not there and appeared to do nothing. A notice
         // left on screen would likewise reappear over the next launch.
         enhancementMenuOpen = false
+        nativeEnhancementsOpen = false
         offeredCodecs = ""
         codecOutcome = ""
         touchInputOutcome = ""
@@ -432,6 +434,7 @@ final class StreamCoordinator: ObservableObject {
         stats = nil
         notice = nil
         enhancementMenuOpen = false
+        nativeEnhancementsOpen = false
         offeredCodecs = ""
         codecOutcome = ""
         touchInputOutcome = ""
@@ -570,6 +573,8 @@ final class StreamCoordinator: ObservableObject {
     /// in this webview, so leaving the only exit inside it is a trap.
     @Published private(set) var enhancementMenuOpen = false
 
+    @Published var nativeEnhancementsOpen = false
+
     private var enhancementCommandPending = false
 
     /// Set the HUD's open state only after the page confirms it mounted the
@@ -594,7 +599,7 @@ final class StreamCoordinator: ObservableObject {
                   game == requestedGame, XboxWebView.Registry.shared.streamView === requestedPage else { return }
             enhancementMenuOpen = result == "opened"
             if result != "opened", result != "closed" {
-                show(notice: "Better xCloud couldn’t open on this stream.")
+                nativeEnhancementsOpen = true
             }
         }
     }

@@ -83,7 +83,7 @@ struct StreamView: View {
                         // xCloud's menu, which opens at the top of the
                         // screen. While that menu is open the strip is in
                         // the way.
-                        if !stream.enhancementMenuOpen {
+                        if !stream.enhancementMenuOpen, !stream.nativeEnhancementsOpen {
                             // Eight read-outs do not fit across a phone held in
                             // landscape. The HUD above was already given this
                             // treatment; the strip was still being clipped at the
@@ -101,7 +101,7 @@ struct StreamView: View {
                 }
             }
 
-            if stream.phase == .playing, gamepad.virtualControlsEnabled, !stream.enhancementMenuOpen {
+            if stream.phase == .playing, gamepad.virtualControlsEnabled, !stream.enhancementMenuOpen, !stream.nativeEnhancementsOpen {
                 StreamTouchControls(bridge: gamepad)
                     .padding(.horizontal, 14)
                     .padding(.bottom, 12)
@@ -156,6 +156,9 @@ struct StreamView: View {
             }
         }
         .animation(.smooth(duration: 0.2), value: stream.notice)
+        .sheet(isPresented: $stream.nativeEnhancementsOpen) {
+            nativeEnhancements
+        }
         .statusBarHidden(stream.phase == .playing)
         .persistentSystemOverlays(stream.phase == .playing ? .hidden : .automatic)
         // There is deliberately no tap gesture over the whole view.
@@ -323,7 +326,7 @@ struct StreamView: View {
     /// True whenever the app is drawing anything over the game.
     private var overlayShowing: Bool {
         stream.phase != .playing || showingControls
-            || showingStats || stream.notice != nil
+            || showingStats || stream.notice != nil || stream.nativeEnhancementsOpen
     }
 
     private var hud: some View {
@@ -447,6 +450,43 @@ struct StreamView: View {
                     }
 
 
+    }
+
+    private var nativeEnhancements: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Toggle("Picture enhancements", isOn: $settings.enhancerEnabled)
+                    if settings.enhancerEnabled {
+                        pictureSlider("Sharpness", value: $settings.sharpness, range: 0...5, step: 1)
+                        pictureSlider("Saturation", value: $settings.saturation, range: 50...150, step: 5, suffix: "%")
+                        pictureSlider("Contrast", value: $settings.contrast, range: 50...150, step: 5, suffix: "%")
+                    }
+                } footer: {
+                    Text("These are GameStream controls. Better xCloud didn’t load on this stream.")
+                }
+            }
+            .navigationTitle("GameStream Enhancements")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { stream.nativeEnhancementsOpen = false }
+                }
+            }
+        }
+    }
+
+    private func pictureSlider(_ title: String, value: Binding<Int>, range: ClosedRange<Int>,
+                               step: Int, suffix: String = "") -> some View {
+        VStack(alignment: .leading) {
+            LabeledContent(title, value: "\(value.wrappedValue)\(suffix)")
+            Slider(value: Binding(
+                get: { Double(value.wrappedValue) },
+                set: { value.wrappedValue = Int($0.rounded()) }
+            ), in: Double(range.lowerBound)...Double(range.upperBound), step: Double(step))
+            .accessibilityLabel(title)
+            .accessibilityValue("\(value.wrappedValue)\(suffix)")
+        }
     }
 
     private func hudButton(_ title: String, icon: String, id: String,
