@@ -89,8 +89,12 @@ struct XboxWebView: UIViewRepresentable {
         /// Awaits an async snippet and hands back its resolved value.
         func evaluateAsync(_ javaScript: String) async -> Any? {
             guard let view = streamView else { return nil }
-            return try? await view.callAsyncJavaScript(javaScript,
-                                                       contentWorld: .page)
+            do {
+                return try await view.callAsyncJavaScript(javaScript, contentWorld: .page)
+            } catch {
+                AppLog.shared.warn("stream", "async page command failed: \(error.localizedDescription)")
+                return nil
+            }
         }
 
         /// Ends the session for real.
@@ -137,12 +141,18 @@ struct XboxWebView: UIViewRepresentable {
             // that is already playing.
             context.coordinator.loadedURL = existing.url ?? url
             context.coordinator.reloadToken = reloadToken
-            if existing.url == nil { existing.load(URLRequest(url: url)) }
+            // Reattach messages to the current coordinator without interrupting a live page.
+            let controller = existing.configuration.userContentController
+            controller.removeScriptMessageHandler(forName: "gamestream")
+            controller.add(context.coordinator, name: "gamestream")
+            if existing.url == nil { loadStream(existing, coordinator: context.coordinator) }
             return existing
         }
 
         let configuration = XboxAuth.makeConfiguration()
-        install(scripts: context.coordinator, into: configuration.userContentController)
+        if role != .stream {
+            install(scripts: context.coordinator, into: configuration.userContentController)
+        }
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
         // The stream player must look like a desktop PC browser: on an iOS
@@ -181,9 +191,13 @@ struct XboxWebView: UIViewRepresentable {
         }
 
         context.coordinator.attach(to: webView)
-        webView.load(URLRequest(url: url))
         context.coordinator.loadedURL = url
         context.coordinator.reloadToken = reloadToken
+        if role == .stream {
+            loadStream(webView, coordinator: context.coordinator)
+        } else {
+            webView.load(URLRequest(url: url))
+        }
         return webView
     }
 
@@ -191,16 +205,37 @@ struct XboxWebView: UIViewRepresentable {
         context.coordinator.onSearchResults = onSearchResults
         context.coordinator.onCloudCatalogue = onCloudCatalogue
         let addressChanged = context.coordinator.loadedURL != url
-        if addressChanged {
-            context.coordinator.loadedURL = url
+        let tokenChanged = context.coordinator.reloadToken != reloadToken
+        guard addressChanged || tokenChanged else { return }
+        context.coordinator.loadedURL = url
+        context.coordinator.reloadToken = reloadToken
+        if role == .stream {
+            loadStream(webView, coordinator: context.coordinator)
+        } else if addressChanged {
             webView.load(URLRequest(url: url))
+        } else {
+            webView.reload()
         }
-        if context.coordinator.reloadToken != reloadToken {
-            context.coordinator.reloadToken = reloadToken
-            // Reloading a request that was started a line ago re-fetches the
-            // page that was on screen before it, which is exactly what moving
-            // to the next game in the queue does: new launch URL, new token.
-            if !addressChanged { webView.reload() }
+    }
+
+    /// Refresh before the first legacy document, not after its scripts have run.
+    /// Rebuild the user-script list at each explicit launch/reconnect.
+    @MainActor
+    private func loadStream(_ webView: WKWebView, coordinator: Coordinator) {
+        let generation = coordinator.reloadToken
+        let requestURL = url
+        let needsScript = requestURL.host == "www.xbox.com" && BetterXCloud.shared.cachedScript == nil
+        Task { @MainActor in
+            if needsScript { await BetterXCloud.shared.refreshIfNeeded() }
+            guard Registry.shared.streamView === webView,
+                  webView.navigationDelegate === coordinator,
+                  coordinator.reloadToken == generation,
+                  coordinator.loadedURL == requestURL else { return }
+            let controller = webView.configuration.userContentController
+            controller.removeAllUserScripts()
+            controller.removeScriptMessageHandler(forName: "gamestream")
+            install(scripts: coordinator, into: controller)
+            webView.load(URLRequest(url: requestURL))
         }
     }
 
@@ -333,9 +368,14 @@ struct XboxWebView: UIViewRepresentable {
             // loads, so it has to be in place before the page boots: given
             // the finished page it says "Failed to run Better xCloud" and
             // does nothing.
+            controller.addUserScript(WKUserScript(source: "window.__gsBxInstalled = true;",
+                                                  injectionTime: .atDocumentStart,
+                                                  forMainFrameOnly: true))
             controller.addUserScript(WKUserScript(source: script,
                                                   injectionTime: .atDocumentStart,
                                                   forMainFrameOnly: true))
+        } else {
+            AppLog.shared.warn("betterxcloud", "verified userscript unavailable for this navigation")
         }
         // The skin has to land after Better xCloud's own stylesheet, so it
         // goes in at document end like the rest of the page dressing.

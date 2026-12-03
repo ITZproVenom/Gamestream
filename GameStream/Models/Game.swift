@@ -38,6 +38,12 @@ struct Game: Identifiable, Hashable, Codable, Sendable {
         return URL(string: "https://play.xbox.com/play/launch/\(safeSlug)/\(id)")
     }
 
+    /// The original Xbox client is the only client Better xCloud 6.x supports.
+    var legacyLaunchURL: URL? {
+        let safeSlug = slug.isEmpty ? id.lowercased() : slug
+        return URL(string: "https://www.xbox.com/en-US/play/launch/\(safeSlug)/\(id)")
+    }
+
     var storeURL: URL? {
         let safeSlug = slug.isEmpty ? id.lowercased() : slug
         return URL(string: "https://www.xbox.com/play/games/\(safeSlug)/\(id)")

@@ -244,6 +244,7 @@ final class AppSettings: ObservableObject {
         static let showSiteWhileConnecting = "settings.showSiteWhileConnecting"
         static let showStats = "settings.showStats"
         static let matchStreamStyle = "settings.matchStreamStyle"
+        static let legacyBetterXCloud = "settings.legacyBetterXCloud"
         static let phoneRumbleFallback = "settings.phoneRumbleFallback"
         static let autoReconnect = "settings.autoReconnect"
         static let sessionLimit = "settings.sessionLimitMinutes"
@@ -314,6 +315,8 @@ final class AppSettings: ObservableObject {
     }
     /// Restyle the streaming enhancement's own web menus to match the app.
     @Published var matchStreamStyle: Bool { didSet { store(matchStreamStyle, Key.matchStreamStyle) } }
+    /// Opt-in because the old site may redirect accounts back to the preview.
+    @Published var legacyBetterXCloud: Bool { didSet { store(legacyBetterXCloud, Key.legacyBetterXCloud) } }
     /// Rejoin automatically when the stream drops rather than stranding the
     /// player on an error screen.
     @Published var autoReconnect: Bool { didSet { store(autoReconnect, Key.autoReconnect) } }
@@ -481,6 +484,7 @@ final class AppSettings: ObservableObject {
         showSiteWhileConnecting = defaults.object(forKey: Key.showSiteWhileConnecting) as? Bool ?? false
         showStreamStats = defaults.object(forKey: Key.showStats) as? Bool ?? false
         matchStreamStyle = defaults.object(forKey: Key.matchStreamStyle) as? Bool ?? true
+        legacyBetterXCloud = defaults.object(forKey: Key.legacyBetterXCloud) as? Bool ?? false
         // Off by default. It is a consolation prize for hardware iOS cannot
         // drive, not something to hand to someone who plays on a pad.
         phoneRumbleFallback = defaults.object(forKey: Key.phoneRumbleFallback) as? Bool ?? true

@@ -128,8 +128,11 @@ final class StreamCoordinator: ObservableObject {
 
     private init() {}
 
+    private(set) var usesLegacyBetterXCloud = false
+
     var launchURL: URL {
-        game?.launchURL ?? XboxAuth.playURL
+        if usesLegacyBetterXCloud, let legacy = game?.legacyLaunchURL { return legacy }
+        return game?.launchURL ?? XboxAuth.playURL
     }
 
     // MARK: - Session control
@@ -205,6 +208,7 @@ final class StreamCoordinator: ObservableObject {
         leaveCheck = nil
         reconnectTask?.cancel()
         reconnectTask = nil
+        usesLegacyBetterXCloud = AppSettings.shared.legacyBetterXCloud
         self.game = game
         resolution = ""
         startedAt = Date()
@@ -586,15 +590,29 @@ final class StreamCoordinator: ObservableObject {
             let script = """
                 if (!window.__gsCommand) return "unavailable";
                 var close = \(wasOpen ? "true" : "false") && window.__gsCommand('bxVisible');
-                if (close) { window.__gsCommand('bxClose'); return "closed"; }
-                return window.__gsCommand('bxMenu') ? "opened" : "unavailable";
+                if (close) {
+                    window.__gsCommand('bxClose');
+                    return window.__gsCommand('bxVisible') ? "still-open" : "closed";
+                }
+                if (window.__gsCommand('bxMenu')) return "opened";
+                return window.__gsCommand('bxStatus') || "unavailable";
                 """
             let result = await XboxWebView.Registry.shared.evaluateAsync(script) as? String
             guard phase == .playing, reloadToken == requestedReload,
                   game == requestedGame, XboxWebView.Registry.shared.streamView === requestedPage else { return }
-            enhancementMenuOpen = result == "opened"
-            if result != "opened", result != "closed" {
-                show(notice: "Better xCloud couldn’t open on this stream.")
+            enhancementMenuOpen = result == "opened" || result == "still-open"
+            switch result {
+            case "opened", "closed": break
+            case "unsupported-site":
+                show(notice: "Better xCloud requires the old Xbox site. Enable Legacy Xbox player in Settings and exit Xbox preview if redirected.")
+            case "missing-script":
+                show(notice: "Better xCloud is not installed. Reinstall it in Settings, then reconnect.")
+            case "startup-failed":
+                show(notice: "Better xCloud failed to initialize. Reconnect or reinstall it in Settings.")
+            case "still-open":
+                show(notice: "Better xCloud could not close its menu.")
+            default:
+                show(notice: "Better xCloud is not ready or its dialog failed. See Diagnostics.")
             }
         }
     }
