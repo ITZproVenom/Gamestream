@@ -429,6 +429,13 @@ struct XboxWebView: UIViewRepresentable {
                                    didReceive message: WKScriptMessage) {
             guard let body = message.body as? [String: Any],
                   let type = body["type"] as? String else { return }
+            if type == "gamepadBridgeReady" {
+                guard role == .stream, message.frameInfo.isMainFrame,
+                      let webView = message.webView,
+                      webView === Registry.shared.streamView else { return }
+                GamepadBridge.shared.resendSnapshot()
+                return
+            }
             handle(type: type, body: body)
         }
 

@@ -2130,6 +2130,9 @@ enum WebScripts {
             } catch (e) {}
             return true;
         };
+        // Reconnect creates a new document, but native input deduplication
+        // survives the reload. Ask for the current pad even if it is idle.
+        post({ type: "gamepadBridgeReady" });
     })();
     """#
 

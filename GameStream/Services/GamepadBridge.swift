@@ -143,6 +143,11 @@ final class GamepadBridge: ObservableObject {
         push(force: true)
     }
 
+    /// Sends the current state to a newly loaded player document.
+    func resendSnapshot() {
+        push(force: true)
+    }
+
     /// Called when the controller's state changed.
     func inputChanged() {
         push(force: false)

@@ -57,3 +57,30 @@ if (pad) {
 bridge({ connected: false, axes: [0, 0, 0, 0], buttons: new Array(17).fill(0), values: new Array(17).fill(0) });
 const empty = sandbox.window.navigator.getGamepads();
 check("with no controller there is no pad", !empty[1]);
+
+// Reconnect loads a fresh document. Model the native side retaining an
+// unchanged neutral snapshot and sending it only on a bridge-ready signal.
+const neutral = { connected: true, axes: [0, 0, 0, 0], buttons: new Array(17).fill(0), values: new Array(17).fill(0) };
+const source = fs.readFileSync(process.argv[2], "utf8");
+function loadDocument() {
+    const doc = { window: { navigator: {} }, performance: { now: () => 1 } };
+    doc.navigator = doc.window.navigator;
+    let ready = 0;
+    doc.window.webkit = {
+        messageHandlers: { gamestream: { postMessage: (message) => {
+            if (message.type !== "gamepadBridgeReady") return;
+            ready++;
+            doc.window.__gsGamepad(neutral);
+        } } }
+    };
+    vm.createContext(doc);
+    vm.runInContext(source, doc);
+    vm.runInContext(source, doc); // Don’t resend for duplicate injection.
+    return { ready, pad: doc.navigator.getGamepads()[1] };
+}
+const first = loadDocument();
+const reconnected = loadDocument();
+check("each new document requests a snapshot once", first.ready === 1 && reconnected.ready === 1);
+check("Reconnect shows a neutral controller without a touch", !!reconnected.pad?.connected &&
+    reconnected.pad.axes.every(value => value === 0) &&
+    reconnected.pad.buttons.every(button => !button.pressed));
