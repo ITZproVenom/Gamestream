@@ -243,7 +243,7 @@ jobs:
           SHORT_SHA="$(echo '${{ github.sha }}' | cut -c1-7)"
           STAMP="$(date -u +'%Y%m%d-%H%M')"
           echo "tag=ios-beta-${STAMP}-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
-          echo "name=iOS Beta ${{ steps.version.outputs.short }} (build ${{ steps.version.outputs.build }})" >> "$GITHUB_OUTPUT"
+          echo "name=Arcveil iOS Beta ${{ steps.version.outputs.short }} (build ${{ steps.version.outputs.build }})" >> "$GITHUB_OUTPUT"
 
           python3 - "${{ steps.version.outputs.short }}" "${{ steps.version.outputs.build }}" "$SHORT_SHA" <<'PY'
           import re, subprocess, sys
@@ -273,7 +273,7 @@ jobs:
           detailed = match.group(1).strip() if match else ""
 
           body = "\n".join([
-              f"## iOS Beta {version} (build {build})",
+              f"## Arcveil iOS Beta {version} (build {build})",
               "",
               "**This is a beta build.** It is published to the beta channel only and "
               "does not replace any stable release.",
@@ -289,7 +289,7 @@ jobs:
               "---",
               "",
               "### Install",
-              "Download **GameStream-unsigned.ipa** and sideload it with AltStore, "
+              "Download the Arcveil IPA (the filename remains **GameStream-unsigned.ipa** for compatibility) and sideload it with AltStore, "
               "Sideloadly, or TrollStore.",
               "",
               f"Always-current beta: [`latest-ios-beta`](https://github.com/{'${{ github.repository }}'}/releases/tag/latest-ios-beta)",
@@ -367,6 +367,6 @@ jobs:
           gh release delete latest-ios-beta --yes --cleanup-tag 2>/dev/null || true
           gh release create latest-ios-beta \
             build/GameStream-unsigned.ipa \
-            --title "iOS Beta - latest" \
+            --title "Arcveil iOS Beta · Latest IPA" \
             --notes-file release_notes.md \
             --prerelease

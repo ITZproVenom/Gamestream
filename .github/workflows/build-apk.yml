@@ -148,7 +148,7 @@ jobs:
           STAMP="$(date -u +'%Y%m%d-%H%M')"
           RUN="${{ github.run_number }}"
           echo "tag=android-beta-${STAMP}-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
-          echo "name=🤖 Android Beta · GameStream #${RUN} (${SHORT_SHA})" >> "$GITHUB_OUTPUT"
+          echo "name=🤖 Arcveil Android Beta #${RUN} (${SHORT_SHA})" >> "$GITHUB_OUTPUT"
 
           python3 - "$SHORT_SHA" "$DATE_UTC" "$EVENT_NAME" <<'PY'
           import subprocess, sys
@@ -198,10 +198,10 @@ jobs:
 
           since = f" since `{prev}`" if prev else ""
           body = "\n".join([
-              "## 🤖 Android beta build",
+              "## 🤖 Arcveil Android beta build",
               "",
               f"**Platform:** Android only · **Build:** `{short}` · **{date}**",
-              f"**iOS builds:** use tag [`latest-ios-beta`](https://github.com/ITZproVenom/Gamestream/releases/tag/latest-ios-beta) — not this release.{since}",
+              f"**iOS builds:** use tag [`latest-ios-beta`](https://github.com/ITZproVenom/Arcveil/releases/tag/latest-ios-beta) — not this release.{since}",
               "",
               "### What's changed (Android)",
               "",
@@ -210,10 +210,10 @@ jobs:
               "---",
               "",
               "### Install",
-              "Download **GameStream-release.apk** (allow unknown sources).",
+              "Download the Arcveil APK (the filename remains **GameStream-release.apk** for compatibility).",
               "Signed with the persistent GameStream release keystore.",
               "",
-              "Always-current link: [`latest-android-beta`](https://github.com/ITZproVenom/Gamestream/releases/tag/latest-android-beta)",
+              "Always-current link: [`latest-android-beta`](https://github.com/ITZproVenom/Arcveil/releases/tag/latest-android-beta)",
               "",
           ])
           Path("android_release_notes.md").write_text(body)
@@ -252,7 +252,7 @@ jobs:
           gh release delete latest-android-beta --yes --cleanup-tag 2>/dev/null || true
           gh release create latest-android-beta \
             GameStream-release.apk \
-            --title "🤖 Android Beta · Latest APK" \
+            --title "🤖 Arcveil Android Beta · Latest APK" \
             --notes "$(cat android_release_notes.md)" \
             --prerelease
 
