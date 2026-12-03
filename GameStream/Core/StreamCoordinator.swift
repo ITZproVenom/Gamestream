@@ -248,6 +248,7 @@ final class StreamCoordinator: ObservableObject {
         }
         reducedQuality = false
         poorSince = nil
+        enhancementMenuOpen = false
         phase = .connecting("Reconnecting to \(game.title)")
         connectStage = .launching
         reloadToken &+= 1
@@ -569,14 +570,32 @@ final class StreamCoordinator: ObservableObject {
     /// in this webview, so leaving the only exit inside it is a trap.
     @Published private(set) var enhancementMenuOpen = false
 
-    /// Opens or closes the enhancement's menu.
+    private var enhancementCommandPending = false
+
+    /// Set the HUD's open state only after the page confirms it mounted the
+    /// menu. A stale response from a reconnect must not update the new page.
     func toggleEnhancementMenu() {
-        if enhancementMenuOpen {
-            closeEnhancementMenu()
-            enhancementMenuOpen = false
-        } else {
-            openEnhancementMenu()
-            enhancementMenuOpen = true
+        guard phase == .playing, !enhancementCommandPending else { return }
+        enhancementCommandPending = true
+        let requestedReload = reloadToken
+        let requestedGame = game
+        let requestedPage = XboxWebView.Registry.shared.streamView
+        let wasOpen = enhancementMenuOpen
+        Task { @MainActor in
+            defer { enhancementCommandPending = false }
+            let script = """
+                if (!window.__gsCommand) return "unavailable";
+                var close = \(wasOpen ? "true" : "false") && window.__gsCommand('bxVisible');
+                if (close) { window.__gsCommand('bxClose'); return "closed"; }
+                return window.__gsCommand('bxMenu') ? "opened" : "unavailable";
+                """
+            let result = await XboxWebView.Registry.shared.evaluateAsync(script) as? String
+            guard phase == .playing, reloadToken == requestedReload,
+                  game == requestedGame, XboxWebView.Registry.shared.streamView === requestedPage else { return }
+            enhancementMenuOpen = result == "opened"
+            if result != "opened", result != "closed" {
+                show(notice: "Better xCloud couldn’t open on this stream.")
+            }
         }
     }
 
@@ -616,34 +635,6 @@ final class StreamCoordinator: ObservableObject {
         if !codecs.isEmpty { offeredCodecs = codecs }
         if !notes.isEmpty { codecOutcome = notes }
         log.info("stream", "codecs: \(codecs)" + (notes.isEmpty ? "" : " - \(notes)"))
-    }
-
-    /// Opens the streaming enhancement's own menu.
-    /// Opens Better xCloud's own menu.
-    ///
-    /// The app used to open it and then try to make it look like the app:
-    /// rules for its panels, its dropdowns, its buttons, and a tab to click
-    /// first. The script rebuilds all of that whenever it likes and writes
-    /// its own stylesheet over the app's, so the result changed every time
-    /// and never settled.
-    ///
-    /// Now the page is asked to do what its own button does - focus a tab,
-    /// then show the dialog - and the app only makes sure the menu is
-    /// scrolled into view. Its own look is its own.
-    func openEnhancementMenu() {
-        log.info("stream", "opening the enhancement menu")
-        XboxWebView.Registry.shared.run(
-            "window.__gsCommand ? '' : 'the command bridge is not installed on this page';"
-        )
-        XboxWebView.Registry.shared.run("window.__gsCommand && window.__gsCommand('bxMenu');")
-    }
-
-    /// Closes the menu and clears anything it left over the game.
-    /// Dismissing it by tapping outside leaves its dimming overlay in the
-    /// page, which swallows every touch meant for the stream.
-    func closeEnhancementMenu() {
-        log.info("stream", "closing the enhancement menu")
-        XboxWebView.Registry.shared.run("window.__gsCommand && window.__gsCommand('bxClose');")
     }
 
     /// Presses the site's Xbox guide button.
