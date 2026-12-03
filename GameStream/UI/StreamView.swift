@@ -24,7 +24,7 @@ struct StreamView: View {
         //
         // It is also shown when the app is not allowed to press Play for
         // the player: then the page's own Play button is the way to start.
-        let showSite = (settings.showSiteWhileConnecting || !settings.autoStart)
+        let showSite = (settings.showSiteWhileConnecting || !settings.autoStart || stream.usesLegacyBetterXCloud)
             && stream.phase != .playing
 
         ZStack {

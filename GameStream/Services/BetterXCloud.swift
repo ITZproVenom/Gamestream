@@ -17,11 +17,10 @@ actor BetterXCloud {
     /// This is deliberately pinned: the userscript executes inside the signed-in
     /// Xbox origin. Update the version and both digests only after reviewing a
     /// new upstream release; changing the pin requires a GameStream app release.
-    private static let pinnedVersion = "6.7.12"
-    private static let pinnedScriptSHA256 = "bb78931b4ec94d68cb18da97fa4ae1f88e6b3103bc159905931b2238a51b517e"
-    private static let pinnedCachedScriptSHA256 = "2523abe72fd574e5645ff3a7ba50e6626f28aa50344efd42b909e23333694205"
+    private static let pinnedVersion = "6.7.13"
+    private static let pinnedScriptSHA256 = "2293b470bae29cd099162e5a28d77fbd532bf75bea9930e7eb5417ff5714db94"
     private static let sourceURL = URL(
-        string: "https://github.com/redphx/better-xcloud/releases/download/v6.7.12/better-xcloud.user.js"
+        string: "https://github.com/redphx/better-xcloud/releases/download/v6.7.13/better-xcloud.user.js"
     )!
     private static let scriptKey = "betterXCloud.script"
     private static let fetchedKey = "betterXCloud.fetchedAt"
@@ -79,7 +78,7 @@ actor BetterXCloud {
     nonisolated var cachedScript: String? {
         guard UserDefaults.standard.string(forKey: Self.versionKey) == Self.pinnedVersion,
               let value = UserDefaults.standard.string(forKey: Self.scriptKey),
-              betterXCloudSHA256(Data(value.utf8)) == Self.pinnedCachedScriptSHA256 else { return nil }
+              betterXCloudSHA256(Data(value.utf8)) == Self.pinnedScriptSHA256 else { return nil }
         return value
     }
 
@@ -93,7 +92,7 @@ actor BetterXCloud {
         UserDefaults.standard.string(forKey: Self.versionKey)
     }
 
-    private var isFetching = false
+    private var refreshTask: Task<Bool, Never>?
 
     /// Fetch the script if it is missing or a day old.
     func refreshIfNeeded() async {
@@ -104,9 +103,15 @@ actor BetterXCloud {
 
     @discardableResult
     func refresh() async -> Bool {
-        guard !isFetching else { return false }
-        isFetching = true
-        defer { isFetching = false }
+        if let refreshTask { return await refreshTask.value }
+        let task = Task { await download() }
+        refreshTask = task
+        let result = await task.value
+        refreshTask = nil
+        return result
+    }
+
+    private func download() async -> Bool {
 
         var request = URLRequest(url: Self.sourceURL)
         request.timeoutInterval = 20
@@ -128,17 +133,13 @@ actor BetterXCloud {
                 await log(.warn, "Better xCloud pinned release was not valid UTF-8 or had an unexpected version")
                 return false
             }
-            let script = Self.stripUserScriptHeader(raw)
-            guard betterXCloudSHA256(Data(script.utf8)) == Self.pinnedCachedScriptSHA256 else {
-                await log(.warn, "Better xCloud stripped script did not match the pinned digest")
-                return false
-            }
+
             let version = Self.pinnedVersion
-            UserDefaults.standard.set(script, forKey: Self.scriptKey)
+            UserDefaults.standard.set(raw, forKey: Self.scriptKey)
             UserDefaults.standard.set(Date(), forKey: Self.fetchedKey)
             UserDefaults.standard.set(version, forKey: Self.versionKey)
             await log(.info, "Better xCloud \(version) installed "
-                      + "(\(script.count) characters; pinned digest verified)")
+                      + "(\(raw.count) characters; pinned digest verified)")
             return true
         } catch {
             await log(.warn, "could not fetch Better xCloud: \(error.localizedDescription)")
@@ -162,6 +163,7 @@ actor BetterXCloud {
             XboxWebView.Registry.shared.purgeBetterXCloudStorage()
             XboxWebView.Registry.shared.release()
         }
+        if let refreshTask { _ = await refreshTask.value }
         clear()
         let ok = await refresh()
         if !ok { await log(.warn, "reinstall could not download the script") }
@@ -175,17 +177,6 @@ actor BetterXCloud {
             if let value = parts.last, value != "@version" { return String(value) }
         }
         return nil
-    }
-
-    /// The userscript metadata block is not valid JavaScript on its own.
-    private static func stripUserScriptHeader(_ source: String) -> String {
-        var lines = source.components(separatedBy: "\n")
-        guard lines.first?.contains("==UserScript==") == true,
-              let end = lines.firstIndex(where: { $0.contains("==/UserScript==") }) else {
-            return source
-        }
-        lines = Array(lines.suffix(from: end + 1))
-        return lines.joined(separator: "\n")
     }
 
     private func log(_ level: AppLog.Level, _ message: String) async {

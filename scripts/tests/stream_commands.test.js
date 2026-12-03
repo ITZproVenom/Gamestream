@@ -11,13 +11,14 @@ function page(options = {}) {
     const node = {
         classList: { contains: () => false },
         style: { setProperty: (name, value) => properties.set(name, value) },
-        getBoundingClientRect: () => ({ left: 0, top: 0, width: 380, height: 240 })
+        getBoundingClientRect: () => ({ left: 0, top: 0, right: 380, bottom: 240, width: 380, height: 240 })
     };
     const sandbox = {
-        window: { webkit: { messageHandlers: { gamestream: { postMessage: report => reports.push(report) } } } },
+        window: { location: { hostname: options.host || "www.xbox.com", pathname: options.path || "/en-US/play/launch/game/id" }, __gsBxInstalled: !!options.installed, getComputedStyle: () => ({ visibility: "visible", display: options.hidden ? "none" : "block" }), webkit: { messageHandlers: { gamestream: { postMessage: report => reports.push(report) } } } },
         setInterval() {},
         document: {
             querySelector(selector) {
+                if (selector === ".bx-reload-overlay") return options.failed ? {} : null;
                 if (selector === '.bx-header-settings-button') {
                     return options.header ? { click: () => { mounted = true; } } : null;
                 }
@@ -56,3 +57,17 @@ const fallback = page({ api: true, broken: true, header: true });
 assert.equal(fallback.command('bxMenu'), true);
 assert.equal(fallback.reports[0].detail, 'dialog API: TypeError');
 console.log('A broken dialog API falls back to the script’s own button.');
+
+const preview = page({ api: true, host: 'play.xbox.com', path: '/stream/id/game' });
+assert.equal(preview.command('bxStatus'), 'unsupported-site');
+assert.equal(preview.command('bxMenu'), false);
+console.log('The new Xbox site is not mistaken for a working Better xCloud client.');
+const failed = page({ installed: true, failed: true });
+assert.equal(failed.command('bxStatus'), 'startup-failed');
+assert.equal(failed.command('bxMenu'), false);
+console.log('Initialization failure is distinguished from a missing script.');
+assert.equal(missing.command('bxStatus'), 'missing-script');
+const hidden = page({ api: true, hidden: true });
+assert.equal(hidden.command('bxMenu'), false);
+assert.equal(hidden.command('bxVisible'), false);
+console.log('An invisible menu is never reported as open.');

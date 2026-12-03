@@ -544,11 +544,20 @@ struct SettingsView: View {
             HStack {
                 Text("Better xCloud").font(.subheadline)
                 Spacer()
-                Text(BetterXCloud.shared.version.map { "v\($0)" } ?? "not installed")
+                Text(BetterXCloud.shared.cachedScript != nil ? (BetterXCloud.shared.version.map { "v\($0)" } ?? "installed") : "not installed")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
 
+            SettingsDivider()
+
+            VStack(alignment: .leading, spacing: 5) {
+                setting("Legacy Xbox player (Better xCloud)", icon: "gamecontroller",
+                        isOn: $settings.legacyBetterXCloud)
+                Text("Better xCloud 6.x does not support play.xbox.com. Enable this to try the original Xbox player on the next game. If Xbox redirects to preview, open its profile menu and choose Exit preview. Turn this off if the old player is unavailable.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             SettingsDivider()
 
             Button {

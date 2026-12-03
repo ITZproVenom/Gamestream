@@ -789,7 +789,7 @@ enum WebScripts {
             // appears when the script is not run while the document is
             // still loading, which is not how the app runs it, but a screen
             // that blocks the game is not something to leave lying over it.
-            ".bx-reload-overlay { display: none !important; }",
+            // Keep the upstream failure visible on its supported site.
         ].join("\n");
 
         function onLaunchPage() {
@@ -1255,9 +1255,7 @@ enum WebScripts {
                 // The script hides the dialog by moving it off the screen
                 // with a class; if it is still hidden, that class is what
                 // needs to go.
-                if (node.classList.contains("bx-gone")) {
-                    node.classList.remove("bx-gone");
-                }
+                if (node.classList.contains("bx-gone")) return "";
                 var style = node.style;
                 style.setProperty("position", "fixed", "important");
                 style.setProperty("top", "0", "important");
@@ -1267,6 +1265,7 @@ enum WebScripts {
                 style.setProperty("max-height", "92vh", "important");
                 style.setProperty("overflow-y", "auto", "important");
                 var box = node.getBoundingClientRect();
+                if (!visible(node) || box.right <= 0 || box.bottom <= 0) return "";
                 return "at " + Math.round(box.left) + "," + Math.round(box.top)
                     + " " + Math.round(box.width) + "x" + Math.round(box.height);
             } catch (e) {
@@ -1280,6 +1279,8 @@ enum WebScripts {
                 if (typeof SettingsDialog !== "undefined" && SettingsDialog.getInstance) {
                     var dialog = SettingsDialog.getInstance();
                     if (dialog && dialog.hide) dialog.hide();
+                } else if (window.BX_EXPOSED && window.BX_EXPOSED.backButtonPressed) {
+                    window.BX_EXPOSED.backButtonPressed();
                 }
                 return "closed";
             } catch (e) {
@@ -1364,12 +1365,29 @@ enum WebScripts {
             } catch (e) {}
         }, 1000);
 
+        function bxStatus() {
+            var host = window.location && window.location.hostname;
+            var path = window.location && window.location.pathname;
+            if (host && (host !== "www.xbox.com" || !/^\/[a-z]{2}-[a-z]{2}\/play(?:\/|$)/i.test(path || ""))) return "unsupported-site";
+            if (document.querySelector(".bx-reload-overlay")) return "startup-failed";
+            if (window.BX_EXPOSED || typeof SettingsDialog !== "undefined") return "ready";
+            return window.__gsBxInstalled ? "startup-failed" : "missing-script";
+        }
+
         window.__gsCommand = function(command) {
             var target = null;
 
             if (command === "bxVisible") {
-                return !!document.querySelector(".bx-navigation-dialog:not(.bx-gone) .bx-settings-tabs");
+                var dialog = document.querySelector(".bx-navigation-dialog:not(.bx-gone)");
+                return !!(dialog && visible(dialog) && document.querySelector(".bx-navigation-dialog:not(.bx-gone) .bx-settings-tabs"));
+            } else if (command === "bxStatus") {
+                return bxStatus();
             } else if (command === "bxMenu") {
+                var status = bxStatus();
+                if (status === "unsupported-site" || status === "startup-failed") {
+                    note(command, "Better xCloud: " + status);
+                    return false;
+                }
                 var how = openBxMenu();
                 if (how) {
                     note(command, "opened " + how);
@@ -1377,7 +1395,7 @@ enum WebScripts {
                 }
                 // The script has not set itself up yet; its own button
                 // appears when it has.
-                note(command, "Better xCloud is not ready yet");
+                note(command, "Better xCloud menu did not mount: " + status);
                 return false;
             } else if (command === "bxClose") {
                 note(command, closeBxMenu());
@@ -2202,7 +2220,8 @@ enum WebScripts {
                 // missing the menu simply did nothing.
                 var bx = "no";
                 try {
-                    if (typeof window.BX_EXPOSED !== "undefined") bx = "exported";
+                    if (window.__gsCommand) bx = window.__gsCommand("bxStatus");
+                    else if (typeof window.BX_EXPOSED !== "undefined") bx = "exported";
                     else if (typeof SettingsDialog !== "undefined") bx = "dialog only";
                 } catch (e) {}
                 // The cloud region is deliberately NOT looked for here.
