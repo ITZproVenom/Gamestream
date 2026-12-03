@@ -49,24 +49,39 @@ struct StreamView: View {
                 EmptyView()
             }
 
-            // When the page is shown instead of the loading screen, the
-            // player still needs to know the app is working: a small line
-            // of text at the top, out of the way of the page and of its own
-            // touches.
+            // Keep a native way out during a manual launch. Only Cancel
+            // takes touches; Xbox's own buttons remain usable underneath.
             if showSite, case .connecting = stream.phase {
                 VStack {
                     HStack(spacing: 8) {
-                        ProgressView().controlSize(.mini)
-                        Text(stageMessage)
-                            .font(.caption.weight(.semibold))
+                        HStack(spacing: 8) {
+                            ProgressView().controlSize(.mini)
+                            Text(stageMessage)
+                                .font(.caption.weight(.semibold))
+                                .lineLimit(2)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .glassEffect(.regular, in: Capsule())
+                        .allowsHitTesting(false)
+
+                        Button {
+                            stream.exit()
+                        } label: {
+                            Text("Cancel")
+                                .font(.caption.weight(.semibold))
+                                .padding(.horizontal, 8)
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.glass)
+                        .buttonBorderShape(.capsule)
+                        .accessibilityLabel("Cancel game launch")
                     }
                     .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .glassEffect(.regular, in: Capsule())
                     .padding(.top, 10)
                     Spacer(minLength: 0)
                 }
-                .allowsHitTesting(false)
             }
 
             if stream.phase == .playing {
