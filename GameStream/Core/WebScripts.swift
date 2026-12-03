@@ -1183,20 +1183,31 @@ enum WebScripts {
         /// its colours and its styles; the app only opens it and makes sure
         /// it can be seen.
         function openBxMenu() {
+            var tab = "";
             try {
-                if (typeof SettingsDialog === "undefined" || !SettingsDialog.getInstance) {
-                    return "";
+                if (typeof SettingsDialog !== "undefined" && SettingsDialog.getInstance) {
+                    var dialog = SettingsDialog.getInstance();
+                    // Upstream's own button mounts the dialog before focusing
+                    // it. Focusing an unmounted tab can leave it empty.
+                    dialog.show();
+                    tab = focusBxTab(dialog);
                 }
-                var dialog = SettingsDialog.getInstance();
-                var tab = focusBxTab(dialog);
-                dialog.show();
-                // The content is laid out after it is shown, so the scroll
-                // happens a moment later.
-                setTimeout(function() { revealBxDialog(); }, 250);
-                return "Better xCloud's menu" + (tab ? " on its " + tab + " tab" : "");
             } catch (e) {
-                return "";
+                note("bxMenu", "dialog API: " + (e && e.name || "error"));
             }
+
+            // In the pinned upstream, this is the site's own header control.
+            // If the dialog API is unavailable, let its normal handler try.
+            var mounted = document.querySelector(".bx-navigation-dialog .bx-settings-tabs");
+            if (!mounted) {
+                var opener = document.querySelector(".bx-header-settings-button");
+                if (opener && !opener.disabled) {
+                    try { opener.click(); } catch (e) {}
+                }
+                mounted = document.querySelector(".bx-navigation-dialog .bx-settings-tabs");
+            }
+            if (!mounted || !revealBxDialog()) return "";
+            return "Better xCloud's menu" + (tab ? " on its " + tab + " tab" : "");
         }
 
         /// Picks one of the script's tabs.
@@ -1356,7 +1367,9 @@ enum WebScripts {
         window.__gsCommand = function(command) {
             var target = null;
 
-            if (command === "bxMenu") {
+            if (command === "bxVisible") {
+                return !!document.querySelector(".bx-navigation-dialog:not(.bx-gone) .bx-settings-tabs");
+            } else if (command === "bxMenu") {
                 var how = openBxMenu();
                 if (how) {
                     note(command, "opened " + how);

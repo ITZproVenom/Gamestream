@@ -2,6 +2,7 @@ import SwiftUI
 
 /// The player: the Xbox launch page plus an overlay that reports the truth.
 struct StreamView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @EnvironmentObject private var stream: StreamCoordinator
     @EnvironmentObject private var library: LibraryStore
     @EnvironmentObject private var settings: AppSettings
@@ -100,6 +101,13 @@ struct StreamView: View {
                 }
             }
 
+            if stream.phase == .playing, gamepad.virtualControlsEnabled, !stream.enhancementMenuOpen {
+                StreamTouchControls(bridge: gamepad)
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 12)
+                    .onDisappear { gamepad.clearTouchInput() }
+            }
+
             // A guaranteed way back to the overlay. The page owns the touches
             // over the video, so there has to be something that is always
             // present and unambiguously ours.
@@ -170,11 +178,15 @@ struct StreamView: View {
         }
         .onChange(of: stream.phase) { _, phase in
             scrollingHUD = false
-            if phase != .playing { gamepad.hideVirtualControls() }
+            if phase != .playing { gamepad.clearTouchInput() }
+            if phase == .idle { gamepad.hideVirtualControls() }
             if phase == .playing {
                 showingStats = AppSettings.shared.showStreamStats
                 scheduleHide()
             }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { gamepad.clearTouchInput() }
         }
         .onDisappear {
             hideTask?.cancel()

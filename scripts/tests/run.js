@@ -45,6 +45,7 @@ const suites = [
     ['session.test.js', 'touchInputJS.js'],
     ['cloud_servers.test.js', 'cloudServersJS.js'],
     ['gamepad.test.js', 'gamepadBridgeJS.js'],
+    ['stream_commands.test.js', 'streamCommandsJS.js'],
     ['search.test.js', 'xboxSearchResultsJS.js']
 ];
 for (const [test, script] of suites) {
