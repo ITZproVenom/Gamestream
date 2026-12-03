@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/readme-hero.svg" alt="GameStream. Play beyond the console. A native Xbox Cloud Gaming experience." width="100%" />
+  <img src="docs/readme-hero.svg" alt="Arcveil. Play beyond the console. A native Xbox Cloud Gaming experience." width="100%" />
 </p>
 
 <p align="center">
@@ -19,9 +19,11 @@
 
 ---
 
-## ✦ Your cloud. Your game. Your way.
+## ✦ Meet Arcveil
 
-GameStream transforms the Xbox Cloud Gaming website into a native, controller-friendly experience. Discover games, curate your library, tune the stream and make the interface yours.
+**Arcveil** is a native, controller-first Xbox Cloud Gaming frontend. Liquid Glass, a personal game library, and a stream you can tune. Your games, your controls, your cloud.
+
+Formerly GameStream. The project is taking on a new visual identity while its existing app identifiers and download URLs stay compatible.
 
 **iOS 2.1.x** is the primary development line, built for iOS 26+ with native SwiftUI Liquid Glass. Android builds are maintained as a separate channel and may differ in features.
 
@@ -240,13 +242,13 @@ Report issues through [GitHub Issues](https://github.com/ITZproVenom/Gamestream/
 
 ## Credits
 
-**GameStream is created and maintained by Bestin.**
+**Arcveil (formerly GameStream) is created and maintained by Bestin.**
 
 Built with SwiftUI, WebKit, GameController, Jetpack Compose and the open-source ecosystem around Xbox Cloud Gaming. Better xCloud is developed by [redphx](https://github.com/redphx). See [Credits](CREDITS.md) for additional acknowledgements.
 
 Xbox, Xbox Cloud Gaming and associated marks belong to their respective owners.
 
 <p align="center">
-  <strong>✦ GAMESTREAM</strong><br />
-  <sub>Built for cloud gaming. Shaped like a real app.</sub>
+  <strong>✦ ARCVEIL</strong><br />
+  <sub>Play beyond the console.</sub>
 </p>
